@@ -133,7 +133,7 @@ Clearing the browser's site data or local storage removes this saved information
 
 Keep all three application files in the same folder:
 
-- [`Board Buddies.html`](./Board%20Buddies.html) — HTML entry point and links to
+- [`index.html`](./index.html) — HTML entry point and links to
   the stylesheet and game script.
 - [`styles.css`](./styles.css) — Themes, board styling, responsive layouts,
   animations, and reduced-motion behavior.
@@ -147,7 +147,7 @@ storage for saved games and preferences.
 
 ### Open the HTML file
 
-Open `Board Buddies.html` in a modern web browser. Keep `styles.css` and
+Open `index.html` in a modern web browser. Keep `styles.css` and
 `game.js` beside it so the page can load its styles and game logic.
 
 ### Optional local web server
@@ -159,7 +159,7 @@ folder and run:
 py -m http.server 8000
 ```
 
-Then open <http://localhost:8000/Board%20Buddies.html>. Stop the server with
+Then open <http://localhost:8000/>. Stop the server with
 **Ctrl+C** in PowerShell.
 
 There is no build step or package installation required.
