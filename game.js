@@ -237,6 +237,7 @@ function start() {
     sx: 0,
     over: 0,
     win: -1,
+    places: [],
     pl: C.pl
       .slice(0, C.n)
       .map((p, i) => ({
@@ -253,11 +254,30 @@ function start() {
 }
 function resume() {
   G = ST("bb_save");
+  G.places = Array.isArray(G.places) ? G.places : [];
+  if (G.win < 0 && G.places.length) G.win = G.places[0];
   showGame();
   play();
 }
 function save() {
   ST("bb_save", G);
+}
+const PLACE_LABELS = ["1st", "2nd", "3rd", "4th"];
+function placePlayer(i) {
+  if (G.places.includes(i)) return;
+  G.places.push(i);
+  if (G.places.length == 1) G.win = i;
+  if (G.pl.length - G.places.length <= 1) G.over = 1;
+}
+function nextTurn() {
+  for (let step = 1; step <= G.pl.length; step++) {
+    const i = (G.turn + step) % G.pl.length;
+    if (!G.places.includes(i)) {
+      G.turn = i;
+      break;
+    }
+  }
+  G.sx = 0;
 }
 // game screen
 const SP = [
@@ -452,7 +472,8 @@ function place() {
   const L = G.game == "ludo",
     seen = {};
   G.pl.forEach((p, pi) => {
-    const cur = G.turn == pi && !G.over,
+    const rank = G.places.indexOf(pi),
+      cur = G.turn == pi && !G.over && rank < 0,
       act = cur && MODE == "roll" && !p.ai,
       d = $("#d" + pi),
       pc = $("#pc" + pi);
@@ -460,11 +481,15 @@ function place() {
       "dice" + (L ? " ld" : "") + (cur ? " cur" : " off") + (act ? " act" : "");
     d.disabled = !act;
     pc.classList.toggle("cur", cur);
-    pc.querySelector(".sc").textContent = L
-      ? p.t.filter((x) => x == 56).length + "/4 home"
-      : act
-        ? "Tap the dice"
-        : "Square " + p.pos;
+    pc.classList.toggle("finished", rank >= 0);
+    pc.querySelector(".sc").textContent =
+      rank >= 0
+        ? PLACE_LABELS[rank] + " place"
+        : L
+          ? p.t.filter((x) => x == 56).length + "/4 home"
+          : act
+            ? "Tap the dice"
+            : "Square " + p.pos;
     pc.querySelector(".bar i").style.width =
       (L ? p.t.reduce((a, b) => a + b + 1, 0) / 228 : p.pos / 100) * 100 + "%";
     if (L)
@@ -506,6 +531,7 @@ const msg = (t) => {
 async function play() {
   try {
     while (!G.over) {
+      if (G.places.includes(G.turn)) nextTurn();
       const p = G.pl[G.turn];
       MODE = "roll";
       place();
@@ -517,10 +543,7 @@ async function play() {
       const d = await roll();
       let again = G.game == "ludo" ? await ludo(p, d) : await snl(p, d);
       if (G.over) break;
-      if (!again) {
-        G.turn = (G.turn + 1) % G.pl.length;
-        G.sx = 0;
-      }
+      if (G.places.includes(G.turn) || !again) nextTurn();
       save();
     }
     place();
@@ -535,9 +558,10 @@ async function roll() {
   dc.classList.remove("roll");
   void dc.offsetWidth;
   dc.classList.add("roll");
-  beep(200, 0.3);
+  const tune = [392, 494, 587, 659, 784, 988];
   for (let k = 0; k < 6; k++) {
     dc.innerHTML = pips((1 + Math.random() * 6) | 0);
+    beep(tune[k], 0.07);
     await W(95);
   }
   const d = (1 + Math.random() * 6) | 0;
@@ -609,8 +633,7 @@ async function ludo(p, d) {
     }
   }
   if (p.t.every((x) => x == 56)) {
-    G.over = 1;
-    G.win = G.turn;
+    placePlayer(G.turn);
   }
   return d == 6 || cap || r == 56;
 }
@@ -683,8 +706,7 @@ async function snl(p, d) {
     e.classList.remove("slide");
   }
   if (p.pos == 100) {
-    G.over = 1;
-    G.win = G.turn;
+    placePlayer(G.turn);
     return false;
   }
   return G.six && d == 6;
@@ -692,11 +714,11 @@ async function snl(p, d) {
 function finish() {
   ST("bb_save", null);
   const L = G.game == "ludo",
-    pr = (p) => (L ? p.t.reduce((a, b) => a + b + 1, 0) : p.pos),
-    rk = G.pl
-      .map((p, i) => ({ p, i }))
-      .sort((a, b) => (b.i == G.win) - (a.i == G.win) || pr(b.p) - pr(a.p)),
-    w = G.pl[G.win];
+    order = G.places.concat(
+      G.pl.map((_, i) => i).filter((i) => !G.places.includes(i)),
+    ),
+    rk = order.map((i) => ({ p: G.pl[i], i })),
+    w = G.pl[G.win >= 0 ? G.win : order[0]];
   stats[G.game][0]++;
   if (!w.ai) stats[G.game][1]++;
   ST("bb_stats", stats);
@@ -704,8 +726,8 @@ function finish() {
   setTimeout(() => beep(880, 0.3), 200);
   $("#app").classList.remove("is-playing");
   $("#app").innerHTML =
-    `<div class=trophy>🏆</div><h1 style="text-align:center">${w.av} ${esc(w.name)} wins!</h1><h2>Final rankings</h2>${rk.map((x, n) => `<div class=rk><b>${["🥇", "🥈", "🥉", "4th"][n]}</b> ${x.p.av} ${esc(x.p.name)} <span class=mut style="margin-left:auto">${L ? x.p.t.filter((t) => t == 56).length + " tokens home" : "Square " + x.p.pos}</span></div>`).join("")}
-<button class=big onclick="G.pl.forEach(p=>{p.t&&(p.t=[-1,-1,-1,-1]);p.pos!==undefined&&p.t===undefined&&(p.pos=0)});G.turn=0;G.over=0;G.win=-1;G.sx=0;showGame();play()">Play again</button><button class=big style="background:var(--card);color:var(--ink);border:2px solid var(--line)" onclick="home()">Back to home</button>`;
+    `<div class=trophy>🏆</div><h1 style="text-align:center">${w.av} ${esc(w.name)} wins!</h1><h2>Final rankings</h2>${rk.map((x, n) => `<div class=rk><b>${["🥇 1st", "🥈 2nd", "🥉 3rd", "4th"][n]}</b> ${x.p.av} ${esc(x.p.name)} <span class=mut style="margin-left:auto">${L ? x.p.t.filter((t) => t == 56).length + " tokens home" : "Square " + x.p.pos}</span></div>`).join("")}
+<button class=big onclick="G.pl.forEach(p=>{p.t&&(p.t=[-1,-1,-1,-1]);p.pos!==undefined&&p.t===undefined&&(p.pos=0)});G.turn=0;G.over=0;G.win=-1;G.sx=0;G.places=[];showGame();play()">Play again</button><button class=big style="background:var(--card);color:var(--ink);border:2px solid var(--line)" onclick="home()">Back to home</button>`;
   for (let i = 0; i < 40; i++) {
     const e = document.createElement("div");
     e.className = "cf";

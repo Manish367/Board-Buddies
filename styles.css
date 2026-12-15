@@ -431,6 +431,9 @@ input {
     0 0 0 3px color-mix(in srgb, var(--c) 40%, transparent),
     0 0 20px color-mix(in srgb, var(--c) 60%, transparent);
 }
+.pc.finished {
+  opacity: 0.7;
+}
 .snc {
   grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
 }

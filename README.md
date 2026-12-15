@@ -33,7 +33,7 @@ friends. The interface adapts to phones, tablets, and desktop screens.
   without page scrolling during play on common phone, tablet, and desktop
   viewports.
 - **Game effects:** Dice rolls, token movement, snakes, ladders, and wins have
-  animations and sound effects.
+  animations and sound effects, including a short musical dice-roll tune.
 - **Themes and sound:** Choose Sunrise, Ocean, or Berry colors and toggle
   synthesized sound effects. The page also responds to the operating system's
   dark appearance preference.
@@ -82,7 +82,10 @@ return to the main screen.
 - Rolling a six grants another turn. Capturing an opponent or bringing a token
   home also grants another turn.
 - Three sixes in a row for the same turn result in a lost turn.
-- The first player to bring all four tokens home wins.
+- Bringing all four tokens home earns a player's finishing position. Finished
+  players leave the turn rotation, and play continues until only one player
+  remains; that player takes the last position. Final rankings follow finish
+  order.
 
 ### Snakes and Ladders
 
@@ -96,7 +99,10 @@ return to the main screen.
   player to 100 instead.
 - With **Roll again on 6** enabled (the default), rolling a six grants another
   turn.
-- The first player to reach square 100 wins.
+- Reaching square 100 earns a player's finishing position. Finished players
+  leave the turn rotation, and play continues until only one player remains;
+  that player takes the last position. Final rankings follow finish order. In a
+  one-player game, reaching 100 ends the game.
 
 The board connections are:
 
